@@ -267,6 +267,10 @@ The section above uses made-up error rates. Here the chips are random 6-qubit pa
 | random5 on chicago | 0.992 | 0.995 | 0.989 | 0.999 | 100% |
 <!-- real:end -->
 
+## What came next: a chip check-up
+
+If avoiding bad connections is what matters, how few tests does it take to find them? See the prototype in [`checkup/`](checkup/README.md).
+
 ## Limits
 
 - **The noise is simulated and simple.** Only CNOTs have errors. Single-qubit gates, measurement and waiting are perfect. Real chips have all of those, and waiting errors would count against answers with many SWAPs.
