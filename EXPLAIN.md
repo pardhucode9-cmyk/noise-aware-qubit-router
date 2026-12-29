@@ -104,6 +104,14 @@ The exact numbers are in the [README](README.md#results). In words:
 
 **The answer to the question.** Fewest SWAPs is a good rule but not a complete one. In most of the small cases, the noise-aware answer also used the minimum number of SWAPs. The difference was *which* connections it used. Using extra SWAPs to avoid bad connections paid off only in a small share of cases.
 
+### Then we tried real error rates (`qrouter/ibm_chips.py`, `run_real_chips.py`)
+
+The made-up chips have error rates spread evenly from 0.5% to 5%. Real chips are different: most connections are similar and good, and a few are terrible. We cut random 6-qubit patches out of three real IBM machines and ran the same comparison.
+
+The typical gain almost vanished. When every connection is about equally good, counting SWAPs is enough. But when a patch had one terrible connection, avoiding it helped a lot. So the more careful answer is: **on a real chip, noise-awareness is mostly about not using the few bad connections.**
+
+One detail to know: IBM reports the "average gate infidelity" r, and our model uses the chance e that an error hits. For two qubits, e = 5/4 x r. The difference is there because even a random error sometimes leaves the state looking right.
+
 ## 15 questions an interviewer might ask
 
 **1. What does this project do?**
@@ -143,7 +151,7 @@ Symmetry says "the mirrored answer is just as good". That is true when counting 
 Chips differ a lot. Some are good and some are bad, and that spread can hide the difference between routers. Taking the difference on each case removes it. Then we report wins, ties, losses and the spread of the differences.
 
 **13. Why simulate if you already have an estimate?**
-The solver optimizes the estimate, so judging it by the estimate would be marking its own homework. The simulation measures the output itself. The noise is still our own model, though, with the same error rates the router was given, so it is not proof about real hardware.
+The solver optimizes the estimate, so judging it by the estimate would be marking its own homework. The simulation measures the output itself. The noise is still our own model, though, with the same error rates the router was given, so it is not proof about real hardware. Even the test on real IBM error rates is a simulation.
 
 **14. What is missing compared to real hardware?**
 Single-qubit gate errors, measurement errors, qubits decaying while they wait, gates disturbing their neighbours, and error rates that drift after calibration. Waiting errors matter most here: extra SWAPs make a circuit longer, and this model only charges for their CNOTs. So it may be too kind to answers with more SWAPs.

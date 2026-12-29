@@ -8,7 +8,7 @@ import pytest
 from qrouter.chips import make_chip
 from qrouter.circuits import make_circuit
 from qrouter.greedy import route_greedy
-from qrouter.report import BEGIN, END, by_case, load, results_text, summary_rows
+from qrouter.report import BEGIN, END, REAL_BEGIN, REAL_END, by_case, load, real_text, results_text, summary_rows
 from qrouter.routed import estimated_success
 from qrouter.sabre import route_sabre
 from qrouter.simulate import fidelity, ideal_output, noisy_output
@@ -26,6 +26,13 @@ def test_at_least_30_cases_in_every_setting():
 def test_readme_numbers_match_the_csv():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert readme.split(BEGIN)[1].split(END)[0].strip() == results_text(ROWS).strip()
+
+
+def test_readme_numbers_match_the_real_chip_csv():
+    rows = load(ROOT / "results-real" / "results.csv")
+    assert all(len(cases) >= 30 for cases in by_case(rows).values())
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert readme.split(REAL_BEGIN)[1].split(REAL_END)[0].strip() == real_text(rows).strip()
 
 
 def test_summary_csv_matches_the_results_csv():
