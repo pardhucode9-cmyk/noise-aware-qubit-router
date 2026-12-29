@@ -1,0 +1,12 @@
+{
+  "name": "ring6-one-bad-side",
+  "num_qubits": 6,
+  "connections": [
+    {"qubits": [0, 1], "error": 0.05},
+    {"qubits": [1, 2], "error": 0.045},
+    {"qubits": [2, 3], "error": 0.006},
+    {"qubits": [3, 4], "error": 0.005},
+    {"qubits": [4, 5], "error": 0.008},
+    {"qubits": [0, 5], "error": 0.02}
+  ]
+}
