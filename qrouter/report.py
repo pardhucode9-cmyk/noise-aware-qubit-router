@@ -125,6 +125,18 @@ def results_text(rows):
     both = [c for c in pool if c["cpsat-swaps"]["global_optimal"] and c["cpsat-noise"]["status"] == "OPTIMAL"]
     more = [c for c in both if c["cpsat-noise"]["swaps"] > c["cpsat-swaps"]["swaps"]]
     same = [c for c in both if c["cpsat-noise"]["swaps"] == c["cpsat-swaps"]["swaps"]]
+    h = head_to_head(both, "cpsat-noise", "cpsat-swaps")
+    say("\n### Headline numbers\n")
+    say(f"- **Small cases where both solver answers are proven ({len(both)}):** noise-aware had the higher fidelity in "
+        f"{h['win']}, tied in {h['tie']} and lost in {h['loss']}. It used the minimum number of SWAPs in "
+        f"{len(same)} of them ({100 * len(same) / len(both):.0f}%), and more than the minimum in {len(more)}.")
+    for title, group in (("All small cases", whole), ("Large cases (windowed, not proven)", windowed)):
+        cases = [c for cs in group.values() for c in cs]
+        if cases:
+            h = head_to_head(cases, "cpsat-noise", "sabre")
+            times = [1000 * st.median(c[r]["seconds"] for c in cases) for r in ("cpsat-noise", "sabre")]
+            say(f"- **{title}, against SABRE:** noise-aware won {h['win']} of {len(cases)}, tied {h['tie']} and lost "
+                f"{h['loss']}, with a mean gain of {h['mean']:+.3f}. Median time: {times[0]:.0f} ms against {times[1]:.1f} ms.")
     say("\n### Does the fewest SWAPs give the best result?\n")
     say(f"Of the {len(pool)} small cases, {len(both)} have both solver answers proven optimal. Among those:\n")
     say("| Noise-aware answer used | Cases | Noise-aware wins | Ties | Fewest-SWAPs wins | Mean fidelity gain |")
