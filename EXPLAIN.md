@@ -92,7 +92,17 @@ The simulator tracks the full density matrix, which holds the exact chances of e
 
 **Estimated success and fidelity are different numbers.** The estimate assumes any error ruins the run. In the simulation some errors do no visible harm, so fidelity is usually higher. For random circuits, whose output is already spread out, even a very noisy result still overlaps a lot with the ideal one, so their fidelities are high and close together.
 
-FINDINGS
+## What we found, chart by chart
+
+The exact numbers are in the [README](README.md#results). In words:
+
+**Chart 1, `chart1_gain.png`.** One dot per case: noise-aware fidelity minus fewest-SWAPs fidelity. Right of zero means noise-aware did better. Most dots are on the right, and QFT cases spread furthest. The few dots on the left among small cases are real: the solver found the best *estimate*, but the estimate is not the fidelity, so now and then it picks slightly wrong. On the large cases there are more losses, because the windowed solver cannot look ahead.
+
+**Chart 2, `chart2_routers.png`.** For each setting, the dot is the median fidelity of a router and the line covers the middle half of its cases. Greedy is far behind except on GHZ circuits, where the starting placement already fits on a line or ring. The lines overlap a lot between the other routers, because some chips are simply better than others. That is why chart 1 compares case by case.
+
+**Chart 3, `chart3_time.png`.** Routing time against mean fidelity. Time is on a log scale, so each step is ten times longer. SABRE gets close to the solvers in a few milliseconds. The noise-aware solver gives the highest average, and takes seconds.
+
+**The answer to the question.** Fewest SWAPs is a good rule but not a complete one. In most of the small cases, the noise-aware answer also used the minimum number of SWAPs. The difference was *which* connections it used. Using extra SWAPs to avoid bad connections paid off only in a small share of cases.
 
 ## 15 questions an interviewer might ask
 
