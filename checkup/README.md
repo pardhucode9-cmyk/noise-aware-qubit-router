@@ -27,6 +27,24 @@ The first idea was that clever selection would matter most. The data did not sup
 
 Run it with `python run_checkup.py` (about 6 minutes on 4 cores). Finding bad connections is repeatable. The router part can differ slightly between runs, because the solver may pick a different one of several equally good answers.
 
+## Run it on a real IBM chip
+
+**This has not been done yet.** The steps below were rehearsed offline and tested against a stand-in for IBM's service, but never against IBM itself.
+
+1. **Rehearse** (about 2 minutes, no account): `python run_on_ibm.py --rehearse`
+2. **Make a free account** at [quantum.cloud.ibm.com](https://quantum.cloud.ibm.com) and create an API key there.
+3. **Save the key on your computer:** `python run_on_ibm.py --save-account`. It asks for the key without showing it. Qiskit stores it in your home folder, not in this project. Never put it in the code, in a chat or on GitHub, and do not do this on a shared computer.
+4. **Send one job:** `python run_on_ibm.py --submit`. It shows the chip and the number of shots, and sends nothing unless you type `yes`. IBM stops the job after 60 seconds of quantum time.
+5. **Collect the result** when the job is done: `python run_on_ibm.py --fetch JOB_ID`. The queue can take hours.
+
+By default this is 40 circuits with 25 shots each. The circuits themselves should need less than a second, but IBM adds its own overhead, so check the real use in your account after the first job.
+
+How the real tests differ from the simple simulated ones:
+
+- Every test uses random gates that are undone at the end, so the errors of the chip act more like the random errors in our formula.
+- The right answer is a random bit string, so it does not matter if 1 is misread more often than 0.
+- The result is compared with the error rates IBM published for the same chip. Those are a comparison, not the truth. We expect our numbers to be a bit higher, because we run neighbouring tests at the same time and the qubits also lose some information while they wait.
+
 ## Results
 
 ![Bad connections found against shots](../results-checkup/chart_checkup.png)
@@ -104,5 +122,5 @@ Run it with `python run_checkup.py` (about 6 minutes on 4 cores). Finding bad co
 - **Only the check-up has measurement errors.** The programs in the router test are still simulated with CNOT errors only.
 - **The data has two dates per chip.** It cannot show how fast connections go bad from day to day.
 - **Only patches with a bad connection were used in the router test**, so the gain there is larger than for a random patch.
-- **Next:** run the 4 batches and the reference batch on a real IBM chip and compare with IBM's own published numbers from the same day.
+- **Next:** the real chip run described above.
 - **Not yet done:** a proper literature review. IBM and others already benchmark many connections in parallel, so read that work before claiming anything is new.
