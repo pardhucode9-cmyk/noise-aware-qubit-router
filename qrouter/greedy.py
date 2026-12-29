@@ -11,11 +11,11 @@ from .circuits import gate_list
 from .routed import Builder
 
 
-def route_greedy(circuit, chip):
+def route_greedy(circuit, chip, initial=None):
     if circuit.num_qubits > chip.num_qubits:
         raise ValueError("circuit has more qubits than the chip")
     start = time.perf_counter()
-    out = Builder(chip, range(circuit.num_qubits))
+    out = Builder(chip, range(circuit.num_qubits) if initial is None else initial)
     for operation, qubits in gate_list(circuit):
         if len(qubits) == 2:
             path = chip.shortest_path(out.where[qubits[0]], out.where[qubits[1]])
