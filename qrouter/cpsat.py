@@ -35,7 +35,7 @@ from .routed import CNOTS_PER_SWAP, Builder
 
 SCALE = 1_000_000  # CP-SAT needs whole numbers, so -log(1 - error) is kept to 6 decimals
 MIN_LAYERS = 3  # always leave room for a few SWAPs, even if greedy needed none
-MAX_LAYERS = 8  # keeps the model small
+MAX_LAYERS = 6  # keeps the model small (4 already loses good answers at 5 qubits, 8 is slower)
 
 
 @dataclass
