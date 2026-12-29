@@ -16,7 +16,7 @@ import numpy as np
 
 from checkup.model import average_error, histories
 from checkup.report import write_report
-from checkup.strategies import STRATEGIES, run, score
+from checkup.strategies import MEASUREMENT, STRATEGIES, run, score
 from qrouter.chips import Chip
 from qrouter.circuits import make_circuit
 from qrouter.cpsat import route_cpsat
@@ -30,10 +30,11 @@ ROUTE_BUDGET = 160
 
 
 def find_bad(task):
-    index, strategy, repeat = task
+    index, strategy, measurement, repeat = task
     chip = histories()[index]
-    beliefs = run(chip, strategy, BUDGETS, seed=1000 * index + repeat)
-    return [{"machine": chip.machine, "months": chip.months, "strategy": strategy, "repeat": repeat,
+    beliefs = run(chip, strategy, BUDGETS, 1000 * index + repeat, measurement)
+    return [{"machine": chip.machine, "months": chip.months, "strategy": strategy,
+             "measurement": measurement, "repeat": repeat,
              "shots": b, **score(chip, belief)} for b, belief in beliefs.items()]
 
 
@@ -62,7 +63,13 @@ def routing_test():
     for index, chip in enumerate(histories()):
         known = {
             "old data only": chip.old,
-            f"check-up, {ROUTE_BUDGET} shots": average_error(run(chip, "screen+old", (ROUTE_BUDGET,), 7000 + index)[ROUTE_BUDGET]),
+            **{
+                f"check-up, {ROUTE_BUDGET} shots, {short}": average_error(
+                    run(chip, "screen+old", (ROUTE_BUDGET,), 7000 + index, measurement)[ROUTE_BUDGET]
+                )
+                for measurement, short in (("perfect", "perfect measurement"), ("ignored", "measurement errors ignored"),
+                                           ("reference", "with reference batch"))
+            },
             "perfect knowledge": chip.new,
         }
         for case in range(PATCHES):
@@ -94,7 +101,8 @@ def main():
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     if not args.report_only:
-        tasks = [(i, s, r) for i in range(len(histories())) for s in STRATEGIES for r in range(REPEATS)]
+        tasks = [(i, s, m, r) for i in range(len(histories())) for s in STRATEGIES for m in MEASUREMENT
+                 for r in range(REPEATS)]
         with ProcessPoolExecutor(os.cpu_count()) as pool:
             save([row for rows in pool.map(find_bad, tasks) for row in rows], OUT / "detection.csv")
         print("detection done", flush=True)

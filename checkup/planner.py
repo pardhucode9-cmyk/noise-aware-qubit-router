@@ -23,7 +23,7 @@ def cliques(links):
     for i, (a, b) in enumerate(links):
         # Everything touching a conflicts with everything touching b: link i joins them.
         groups.add(frozenset(at[a] | at[b]))
-    return tuple(tuple(sorted(g)) for g in groups if len(g) > 1)
+    return tuple(sorted(tuple(sorted(g)) for g in groups if len(g) > 1))
 
 
 @cache
@@ -42,6 +42,7 @@ def full_screen(links, time_limit=20):
             model.add(x[i][c] == 1)
         solver = cp_model.CpSolver()
         solver.parameters.max_time_in_seconds = time_limit
+        solver.parameters.num_workers = 1  # one thread, so the same batches come out every time
         if solver.solve(model) in (cp_model.OPTIMAL, cp_model.FEASIBLE):
             return tuple(tuple(i for i in range(len(links)) if solver.value(x[i][c])) for c in range(count))
 

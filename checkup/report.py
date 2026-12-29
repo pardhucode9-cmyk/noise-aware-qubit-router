@@ -11,10 +11,11 @@ import matplotlib.pyplot as plt
 
 from qrouter.report import GRID, INK, MUTED, mean_interval
 
-from .strategies import STRATEGIES
+from .model import histories
+from .strategies import MEASUREMENT, STRATEGIES
 
 BEGIN, END = "<!-- checkup:begin (generated, do not edit) -->", "<!-- checkup:end -->"
-COLORS = {"screen": "#257de0", "screen+old": "#f47230", "adaptive": "#00b894"}
+COLORS = {"perfect": "#8a8a8a", "ignored": "#f47230", "reference": "#257de0"}
 
 
 def read(path):
@@ -22,8 +23,9 @@ def read(path):
         return list(csv.DictReader(f))
 
 
-def rates(rows):
+def rates(rows, measurement, skip=()):
     """{(strategy, shots): (share of bad connections found, false alarms per chip)}, chips weighted equally."""
+    rows = [r for r in rows if r["measurement"] == measurement and r["machine"] not in skip]
     cells = defaultdict(lambda: defaultdict(list))
     for r in rows:
         cells[r["strategy"], int(r["shots"])][r["machine"]].append((int(r["found"]) / int(r["bad"]), int(r["false_alarms"])))
@@ -31,18 +33,37 @@ def rates(rows):
             for key, chips in cells.items()}
 
 
+def table_of(rows, columns):
+    """Markdown table. `columns` is {heading: (measurement, strategy)}."""
+    data = {name: rates(rows, m) for name, (m, _) in columns.items()}
+    shots = sorted({s for _, s in next(iter(data.values()))})
+    lines = ["| Total shots | " + " | ".join(columns) + " |", "|---|" + "---|" * len(columns)]
+    for s in shots:
+        cells = [data[name][k, s] for name, (_, k) in columns.items()]
+        lines.append(f"| {s} | " + " | ".join(f"{100 * f:.0f}% / {a:.1f}" for f, a in cells) + " |")
+    return lines
+
+
 def text(detection, routing):
-    table = rates(detection)
-    shots = sorted({s for _, s in table})
     machines = {r["machine"]: int(r["bad"]) for r in detection}
     lines = [
         f"{len(machines)} chips, {sum(machines.values())} bad connections in total. Each cell: share of bad connections "
         "found / false alarms per chip.\n",
-        "| Total shots | " + " | ".join(STRATEGIES.values()) + " |",
-        "|---|" + "---|" * len(STRATEGIES),
+        "**What measurement errors do** (testing everything, starting from old data)\n",
+        *table_of(detection, {label: (m, "screen+old") for m, label in MEASUREMENT.items()}),
+        "\n**Which way of testing is best?** (real measurement errors, with reference batch)\n",
+        *table_of(detection, {label: ("reference", k) for k, label in STRATEGIES.items()}),
+        "\n**The same with perfect measurement** (the first version of this prototype)\n",
+        *table_of(detection, {label: ("perfect", k) for k, label in STRATEGIES.items()}),
+        "\n**Chip by chip at 320 shots** (testing everything, starting from old data)\n",
+        "| Chip | Qubits misread over 10% of the time | " + " | ".join(MEASUREMENT.values()) + " |",
+        "|---|---|" + "---|" * len(MEASUREMENT),
     ]
-    for s in shots:
-        lines.append(f"| {s} | " + " | ".join(f"{100 * table[k, s][0]:.0f}% / {table[k, s][1]:.1f}" for k in STRATEGIES) + " |")
+    for h in histories():
+        others = [x for x in machines if x != h.machine]
+        cells = [rates(detection, m, others)["screen+old", 320] for m in MEASUREMENT]
+        lines.append(f"| {h.machine} | {int((h.new_readout > 0.1).sum())} of {len(h.new_readout)} | "
+                     + " | ".join(f"{100 * f:.0f}% / {a:.1f}" for f, a in cells) + " |")
     names = [k for k in routing[0] if k not in ("machine", "case", "seed")]
     lines += [f"\n**Does it help the router?** {len(routing)} patches of 6 qubits, each with at least one bad connection, 4-qubit QFT.\n",
               "| What the router knows | Mean fidelity | Gain over fewest SWAPs | 95% interval |", "|---|---|---|---|"]
@@ -59,12 +80,12 @@ def text(detection, routing):
 
 
 def chart(detection, path):
-    table = rates(detection)
-    shots = sorted({s for _, s in table})
+    tables = {m: rates(detection, m) for m in MEASUREMENT}
+    shots = sorted({s for _, s in tables["perfect"]})
     fig, axes = plt.subplots(1, 2, figsize=(9.4, 3.7))
     for i, (ax, title) in enumerate(zip(axes, ("Bad connections found (%)", "False alarms per chip"))):
-        for k, label in STRATEGIES.items():
-            y = [table[k, s][i] * (100 if i == 0 else 1) for s in shots]
+        for k, label in MEASUREMENT.items():
+            y = [tables[k]["screen+old", s][i] * (100 if i == 0 else 1) for s in shots]
             ax.plot(range(len(shots)), y, color=COLORS[k], linewidth=2, marker="o", markersize=6, markeredgecolor="white", label=label)
         ax.set_xticks(range(len(shots)), shots)
         ax.set_ylim(bottom=0, top=103 if i == 0 else None)
@@ -73,7 +94,7 @@ def chart(detection, path):
         ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
         ax.grid(axis="y", color=GRID, linewidth=0.8)
         ax.tick_params(length=0, colors=MUTED, labelsize=9)
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3, frameon=False, fontsize=9, bbox_to_anchor=(0.5, -0.08))
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncols=3, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, -0.08))
     fig.tight_layout()
     fig.savefig(path, dpi=160, facecolor="white", bbox_inches="tight")
     plt.close(fig)

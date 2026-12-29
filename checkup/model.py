@@ -27,6 +27,8 @@ class History:
     links: tuple  # ((a, b), ...)
     old: np.ndarray  # error rate per connection at the old date
     new: np.ndarray  # the "truth" the tests try to discover
+    old_readout: np.ndarray  # chance of misreading each qubit at the old date
+    new_readout: np.ndarray  # the same at the new date, also hidden from the tests
 
     @property
     def threshold(self):
@@ -52,17 +54,20 @@ def histories():
         # A broken connection is reported as 1.0 and is capped at 0.9.
         old, new = (np.clip(1.25 * links[:, i], GRID[0], GRID[-1]) for i in (0, 1))
         out.append(History(r["machine"], r["old_date"], r["new_date"],
-                           tuple((a, b) for a, b, *_ in r["links"]), old, new))
+                           tuple((a, b) for a, b, *_ in r["links"]), old, new,
+                           np.clip(r["old_readout"], 0, 0.5), np.clip(r["new_readout"], 0, 0.5)))
     return tuple(out)
 
 
-def survival(e, length):
+def survival(e, length, both_read=1.0):
     """Chance that a test gives the right answer after `length` CNOTs with error rate e.
 
     This is the standard randomized-benchmarking curve for two qubits: it falls from 1 to 1/4,
-    where the output is random. Start and measurement errors are left out.
+    where the output is random. `both_read` is the chance that both qubits are measured
+    correctly. It lowers the start of the curve but not the end: misreading a random result
+    still gives a random result. (This assumes 0 and 1 are misread equally often.)
     """
-    return 0.25 + 0.75 * np.clip(1 - 16 / 15 * e, 0, 1) ** length
+    return 0.25 + (both_read - 0.25) * np.clip(1 - 16 / 15 * e, 0, 1) ** length
 
 
 def test_length(threshold):
@@ -70,12 +75,22 @@ def test_length(threshold):
     return max(2, round(1 / (16 / 15 * threshold)))
 
 
-def update(belief, link, correct, shots, length):
-    """Bayes' rule: scale each possible error rate by how well it explains the test result."""
-    p = np.clip(survival(GRID, length), 1e-12, 1 - 1e-12)
-    log = np.log(belief[link] + 1e-300) + correct * np.log(p) + (shots - correct) * np.log(1 - p)
-    belief[link] = np.exp(log - log.max())
-    belief[link] /= belief[link].sum()
+def update(start, correct, shots, length, both_read=1.0):
+    """Bayes' rule for every connection at once, from all its results so far.
+
+    Scale each possible error rate by how well it explains `correct` right answers out of
+    `shots`, then make the probabilities add up to 1 again.
+    """
+    read = np.broadcast_to(both_read, len(start))[:, None]
+    p = np.clip(survival(GRID[None, :], length, read), 1e-12, 1 - 1e-12)
+    log = np.log(start + 1e-300) + correct[:, None] * np.log(p) + (shots - correct)[:, None] * np.log(1 - p)
+    belief = np.exp(log - log.max(axis=1, keepdims=True))
+    return belief / belief.sum(axis=1, keepdims=True)
+
+
+def guess_readout(old, wrong, shots, trust=20):
+    """Estimated chance of misreading each qubit. The old value counts like `trust` earlier shots."""
+    return (wrong + trust * old) / (shots + trust)
 
 
 def chance_bad(belief, threshold):
