@@ -13,6 +13,8 @@ A learning project. It is an experiment in a known research area, not a new meth
 
 The numbers behind this are in [Results](#results).
 
+See the [one-page website](https://pardhucode9-cmyk.github.io/noise-aware-qubit-router/) for the short version.
+
 New to quantum computing? Start with [EXPLAIN.md](EXPLAIN.md).
 
 ## Run it
