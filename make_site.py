@@ -1,20 +1,27 @@
-"""Build the one-page website in docs/index.html from the saved results.
+"""Build the website from the saved results: docs/index.html (3D) and docs/simple.html (plain).
+
+The 3D part is written in site/*.js. After changing it, run `npm install` once and then
+`npm run build` inside site/, which makes docs/scene.js.
 
     python make_site.py                  rebuild the page
     python make_site.py --new-example    also recompute the example at the top (a few seconds)
 """
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
 
+from checkup.model import histories
+from checkup.planner import full_screen
 from checkup.report import read
 from qrouter.report import by_case, load
 
 HERE = Path(__file__).parent
 DOCS = HERE / "docs"
 REPO = "https://github.com/pardhucode9-cmyk/noise-aware-qubit-router"
+PAGES = ("index.html", "simple.html")
 EXAMPLE = ("qft4 on brisbane", 3)  # the largest gain among the 270 real-chip cases
 
 
@@ -129,6 +136,15 @@ def build():
         for name, key, c in bars for v in [mean([float(r[key]) for r in routing])])
 
     top = 250
+    facts = {
+        "REPO": REPO, "FEWEST": f"{fewest['fidelity']:.2f}", "AWARE": f"{aware['fidelity']:.2f}", "SWAPS": fewest["swaps"],
+        "ON_BAD": on_bad["cpsat-swaps"], "WORST": f"{100 * bad[2]:.1f}", "PROVEN": len(proven), "WON": won,
+        "MADE": len(made), "FLAT_MADE": flat(made), "REAL": len(real), "FLAT_REAL": flat(real), "WITH_BAD": len(worst),
+        "GAIN_BAD": f"{mean(worst):+.3f}", "GAIN_FINE": f"{mean(fine):+.3f}", "ROUTING": len(routing),
+        "HIST_MADE": histogram(made, top), "HIST_REAL": histogram(real, top),
+        "CHECKUP": checkup.replace("var(--quiet)", "#5d6a7c").replace("var(--orange)", "var(--gold)"),
+    }
+    assert fewest["swaps"] == aware["swaps"] and not on_bad["cpsat-noise"]  # the page says so
     page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -183,7 +199,7 @@ footer{{padding-top:64px;padding-bottom:72px}} .links{{display:flex;flex-wrap:wr
 <header>
 <h1>The fewest SWAPs isn't always the safest route</h1>
 <p class="lead">On many quantum chips, only connected qubits can run a gate together. Compilers add SWAPs to bring qubits next to each other, and usually try to add as few as possible. This project asks whether that also gives the most reliable result.</p>
-<div class="links"><a href="{REPO}">See the code on GitHub</a></div>
+<div class="links"><a href="{REPO}">See the code on GitHub</a><a href="./">Open the 3D version</a></div>
 </header>
 <main>
 <div class="routes">
@@ -252,6 +268,31 @@ addEventListener('scroll',()=>tip.style.opacity=0,{{passive:true}});
 </body>
 </html>
 """
+    return fill(facts, example), page
+
+
+def brisbane():
+    """Real layout, bad connections and test batches of the chip shown in 3D."""
+    chip = next(h for h in histories() if h.machine == "brisbane")
+    places = []
+    for row in range(13):  # long rows of qubits, joined by short rows of four
+        long = range(14) if row == 0 else range(1, 15) if row == 12 else range(15)
+        places += [[c, row] for c in (long if row % 2 == 0 else (0, 4, 8, 12) if row % 4 == 1 else (2, 6, 10, 14))]
+    assert all(abs(places[a][0] - places[b][0]) + abs(places[a][1] - places[b][1]) == 1 for a, b in chip.links)
+    return chip, {"pos": places, "links": chip.links, "bad": [i for i, x in enumerate(chip.bad) if x],
+                  "batches": full_screen(chip.links)}
+
+
+def fill(facts, example):
+    chip, data = brisbane()
+    script = (DOCS / "scene.js").read_bytes()
+    facts |= {"LINKS": len(chip.links), "BAD": len(data["bad"]), "THRESHOLD": f"{100 * chip.threshold:.1f}",
+              "BATCHES": {4: "four"}[len(data["batches"])], "VERSION": hashlib.sha256(script).hexdigest()[:10],
+              "DATA": json.dumps(data | {"example": example}, separators=(",", ":"))}
+    page = (HERE / "site" / "template.html").read_text(encoding="utf-8")
+    for name, value in facts.items():
+        page = page.replace("{{" + name + "}}", str(value))
+    assert "{{" not in page, "a placeholder was not filled"
     return page
 
 
@@ -260,8 +301,9 @@ def main():
     parser.add_argument("--new-example", action="store_true")
     if parser.parse_args().new_example:
         (DOCS / "example.json").write_text(json.dumps(compute_example(), indent=1), encoding="utf-8")
-    (DOCS / "index.html").write_text(build(), encoding="utf-8", newline="\n")
-    print(f"Wrote {DOCS / 'index.html'}")
+    for name, page in zip(PAGES, build()):
+        (DOCS / name).write_text(page, encoding="utf-8", newline="\n")
+        print(f"Wrote {DOCS / name}")
 
 
 if __name__ == "__main__":

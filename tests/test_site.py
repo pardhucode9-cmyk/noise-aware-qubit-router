@@ -7,9 +7,9 @@ import pytest
 import make_site
 
 
-def test_page_is_up_to_date():
-    saved = (make_site.DOCS / "index.html").read_text(encoding="utf-8")
-    assert saved == make_site.build(), "run python make_site.py"
+def test_pages_are_up_to_date():
+    for name, page in zip(make_site.PAGES, make_site.build()):
+        assert (make_site.DOCS / name).read_text(encoding="utf-8") == page, "run python make_site.py"
 
 
 def test_example_agrees_with_the_saved_results():

@@ -1,0 +1,12 @@
+{
+  "name": "router-website",
+  "private": true,
+  "scripts": {
+    "build": "esbuild scene.js --bundle --minify --format=iife --outfile=../docs/scene.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/saira": "6.0.2",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

@@ -5,118 +5,164 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Noise-aware qubit router</title>
 <meta name="description" content="Does using the fewest SWAPs give the most reliable quantum circuit? A simulation study with Qiskit and CP-SAT.">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Noise-aware qubit router">
-<meta property="og:description" content="Does using the fewest SWAPs give the most reliable quantum circuit?">
+<meta property="og:description" content="Travel into a quantum computer and see why the fewest SWAPs isn't always the safest route.">
 <meta property="og:image" content="https://pardhucode9-cmyk.github.io/noise-aware-qubit-router/preview.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="saira.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js')</script>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#16191d;--soft:#5b636e;--line:#dfe3e8;--panel:#f3f6f9;--blue:#257de0;--orange:#f47230;--quiet:#9aa4b0;--bad:#c42b2b}
-@media(prefers-color-scheme:dark){:root{--bg:#14171b;--ink:#eceff3;--soft:#a3acb7;--line:#2e343c;--panel:#1c2026;--blue:#338ced;--orange:#e76624;--quiet:#717b88;--bad:#ff7b72}}
+@font-face{font-family:Saira;src:url(saira.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap}
+:root{color-scheme:dark;--ink:#f3efe6;--soft:#a9b2c0;--gold:#ffc35a;--blue:#6db4ff;--bad:#ff6a55;--line:#232a35;--panel:#0b0e14}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main,header,footer{max-width:1000px;margin:0 auto;padding:0 24px}
-header{padding-top:64px}
-h1{font-size:clamp(2rem,5.2vw,3.3rem);line-height:1.08;letter-spacing:-.025em;font-weight:680;margin:0 0 20px;max-width:17ch;text-wrap:balance}
-h2{font-size:1.55rem;line-height:1.2;letter-spacing:-.015em;margin:0 0 12px;text-wrap:balance}
-h3{font-size:1rem;margin:0 0 2px}
-p{margin:0 0 16px;max-width:66ch}
-.lead{font-size:1.16rem;color:var(--soft)}
-a{color:inherit;text-decoration-color:var(--blue);text-decoration-thickness:2px;text-underline-offset:4px}
-a:hover{color:var(--blue)}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-section{padding:64px 0 0}
-svg{display:block;width:100%;height:auto;overflow:visible}
-.soft{color:var(--soft)} .small{font-size:.9rem}
-.routes{background:var(--panel);border-radius:14px;padding:28px 28px 20px;margin-top:36px}
-.route{display:grid;grid-template-columns:1fr 132px;gap:28px;align-items:center;padding:10px 0}
-.route h3{grid-column:1/-1;margin:0}
-.route h3 span{font-weight:400;color:var(--soft)}
-.score b{display:block;font-size:2.5rem;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.score{font-size:.88rem;color:var(--soft)} .score b{color:var(--ink)}
-.phone,.keys{display:none}
-.routes circle{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
-.routes text{font-size:12.5px;text-anchor:middle;fill:var(--soft)} .routes .q{fill:var(--ink);font-size:12px} .routes .use{fill:var(--ink)}
-.routes .bad{fill:var(--bad);font-weight:700} .idle{stroke:var(--quiet);stroke-width:1.5;stroke-dasharray:3 5}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:28px}
-.grid{stroke:var(--line)} .tick{font-size:11.5px;fill:var(--soft)} .bar{fill:var(--orange)} .hit{fill:transparent;outline-offset:-2px}
-.hit:hover{fill:var(--ink);fill-opacity:.07}
-.row{display:grid;grid-template-columns:250px 1fr 48px;gap:16px;align-items:center;padding:7px 0}
-.row b{font-variant-numeric:tabular-nums} .track{display:block} .track i{display:block;height:18px;border-radius:0 4px 4px 0}
-ul{margin:0;padding-left:20px;max-width:66ch} li{margin:6px 0}
-footer{padding-top:64px;padding-bottom:72px} .links{display:flex;flex-wrap:wrap;gap:12px 28px;font-weight:600;margin-bottom:20px}
-#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.85rem;padding:5px 10px;border-radius:6px;opacity:0;max-width:260px}
-@media(max-width:720px){.wide{display:none}.phone{display:block}.keys{display:inline}header{padding-top:40px}section{padding-top:48px}.routes{padding:20px 16px}.route{grid-template-columns:minmax(0,1fr);gap:12px}.two{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:1fr 44px;gap:2px 12px}.row .track{grid-row:2}.row b{grid-row:2}.row span:first-child{grid-column:1/-1}}
+html{background:#000}
+body{margin:0;background:#000;color:var(--ink);font:400 17px/1.6 Saira,system-ui,sans-serif;font-stretch:100%;-webkit-font-smoothing:antialiased}
+h1,h2{font-stretch:125%;font-weight:600;letter-spacing:-.015em;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(2rem,4.5vw,4rem)} h2{font-size:clamp(1.5rem,2.8vw,2.5rem)} h3{font-size:1.02rem;font-weight:600;margin:0}
+p{margin:14px 0 0;max-width:60ch} .soft{color:var(--soft)} .small{font-size:.92rem}
+a{color:inherit;text-decoration-color:var(--gold);text-underline-offset:5px} a:hover{color:var(--gold)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
+#sparks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+#progress{position:fixed;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--blue));transform:scaleX(0);transform-origin:0 0;z-index:25}
+.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;justify-content:flex-end;gap:26px;padding:18px clamp(18px,4vw,48px);font-size:.95rem;background:linear-gradient(#000c,#0000)}
+.top a{text-decoration:none} .top a:hover{text-decoration:underline;text-decoration-color:var(--gold)}
+
+/* the film: one fixed picture, scrolled through */
+#film{position:relative;isolation:isolate} #pin{position:relative}
+.js #pin{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden} .js #acts{margin-top:-100vh;margin-top:-100svh;position:relative;z-index:-1}
+.js #act-machine{height:620vh} .js #act-signal{height:380vh} .js #act-chip{height:620vh}
+#stage{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 1.4s} .ready3d #stage{opacity:1}
+#shade{display:none} .js:not(.no3d) #shade{display:block;position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,#000 4%,#000c 28%,#0000 54%);transition:opacity .5s}
+.say{padding:40px clamp(18px,6vw,92px);max-width:760px}
+.js .say{position:absolute;left:0;top:50%;margin-top:-170px;width:min(620px,52vw);padding-right:0;will-change:transform,opacity}
+.js .say:not(:first-of-type){opacity:0;visibility:hidden}
+.hint{display:none;align-items:center;gap:12px;margin-top:30px;color:var(--gold)} .js .hint{display:inline-flex}
+.hint i{width:1px;height:38px;background:linear-gradient(var(--gold),#0000);animation:drip 1.9s infinite} @keyframes drip{0%{transform:scaleY(0);transform-origin:0 0}55%{transform:scaleY(1);transform-origin:0 0}56%{transform-origin:0 100%}100%{transform:scaleY(0);transform-origin:0 100%}}
+.part{display:none} .js .part{display:block;position:absolute;left:0;top:0;opacity:0;visibility:hidden;white-space:nowrap;font-size:.95rem;line-height:1.25}
+.part span{position:absolute;top:-1.25em;padding-left:58px;left:0} .part[data-side=left] span{left:auto;right:0;padding:0 58px 0 0;text-align:right}
+.part span:before{content:"";position:absolute;top:1.25em;left:0;width:48px;height:1px;background:linear-gradient(90deg,var(--blue),#6db4ff33)} .part[data-side=left] span:before{left:auto;right:0;transform:scaleX(-1)}
+.part i{font-style:normal;color:var(--soft)} .part b{display:block;font-weight:600;color:var(--gold)}
+#start{display:none} .js #start{display:block;position:absolute;right:clamp(24px,7vw,110px);top:50%;transform:translateY(24px);opacity:0;pointer-events:none;padding:18px 40px;border:1px solid var(--gold);border-radius:99px;background:#0009;font-weight:600;font-stretch:115%;font-size:1.1rem;transition:opacity .5s,transform .5s,background .25s,color .25s,box-shadow .25s;box-shadow:0 0 32px #ffb63f55,inset 0 0 18px #ffb63f22}
+#start.ready{opacity:1!important;transform:none!important;pointer-events:auto!important} #start:hover{background:var(--gold);color:#140c00;box-shadow:0 0 60px #ffb63faa}
+.step{padding:24px clamp(18px,6vw,92px);max-width:760px}
+.js .step{position:absolute;left:clamp(18px,5vw,76px);top:50%;width:min(390px,38vw);padding:0;transform:translateY(calc(-50% + 22px));opacity:0;visibility:hidden;transition:opacity .45s,transform .45s,visibility .45s}
+.js .step.on{opacity:1;visibility:visible;transform:translateY(-50%)}
+.score{display:block;font-stretch:125%;font-weight:600;font-size:clamp(3.4rem,7vw,6rem);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-top:18px} .score small{font-size:1rem;font-stretch:100%;letter-spacing:0;font-weight:400;color:var(--soft);margin-left:10px}
+.red{color:var(--bad)} .gold{color:var(--gold)} .blue{color:var(--blue)}
+#tabs{display:none} .js #tabs{display:flex;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);gap:4px;padding:5px;border-radius:99px;background:#05070bcc;border:1px solid var(--line);opacity:0;visibility:hidden;transition:opacity .4s} #tabs.on{opacity:1!important;visibility:visible!important}
+#tabs button{border:0;background:none;padding:9px 18px;border-radius:99px;white-space:nowrap;font-size:.95rem;color:var(--soft);transition:background .25s,color .25s} #tabs button:hover{color:var(--ink)} #tabs button[aria-current=step]{background:var(--gold);color:#140c00;font-weight:600}
+
+/* the results */
+main{max-width:1120px;margin:0 auto;padding:0 clamp(18px,4vw,48px) 90px;position:relative}
+main section{padding-top:130px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:52px;margin-top:40px}
+svg{display:block;width:100%;height:auto;overflow:visible} .grid{stroke:var(--line)} .tick{font-size:11.5px;fill:var(--soft)}
+.bar{fill:var(--gold);transform-box:fill-box;transform-origin:50% 100%} .cool .bar{fill:var(--blue)} .hit{fill:transparent;outline-offset:-2px} .hit:hover{fill:#fff2}
+.js .reveal .bar{transform:scaleY(0)} .js .reveal.in .bar{transform:none;transition:transform 1s cubic-bezier(.2,.8,.2,1)}
+.rows{margin-top:30px} .row{display:grid;grid-template-columns:270px 1fr 56px;gap:18px;align-items:center;padding:9px 0} .row b{font-variant-numeric:tabular-nums;font-size:1.15rem}
+.track{display:block;background:#10141c;border-radius:0 5px 5px 0} .track i{display:block;height:20px;border-radius:0 5px 5px 0;transform-origin:0 0;box-shadow:0 0 22px -4px currentColor} .js .reveal .track i{transform:scaleX(0)} .js .reveal.in .track i{transform:none;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:52px} ul{margin:20px 0 0;padding:0;list-style:none} li{padding:13px 0;border-top:1px solid var(--line)}
+.links{display:flex;flex-wrap:wrap;gap:14px 34px;margin-top:28px;font-weight:600}
+#tip{position:fixed;z-index:31;pointer-events:none;background:var(--ink);color:#000;font-size:.88rem;padding:5px 11px;border-radius:6px;opacity:0;max-width:260px}
+
+/* computers that cannot draw 3D get the same words as a normal page */
+.no3d #pin{position:relative;height:auto;margin:0;overflow:visible} .no3d :is(#acts,.film-only),html:not(.js) :is(#stage,.film-only){display:none} .no3d :is(.say,.step){position:static;width:auto;max-width:760px;margin:0;padding:34px clamp(18px,6vw,92px);opacity:1!important;visibility:visible!important;transform:none!important}
+.no3d :is(#stage,.part,#start,#tabs,.hint,#progress){display:none!important}
+
+@media(max-width:820px),(orientation:portrait){
+.js .say{top:auto;bottom:7vh;margin:0;width:100%;padding:0 20px} .js .say:first-of-type{bottom:5vh} .hint{margin-top:18px}
+.part{font-size:.8rem!important} .part span{padding-left:30px} .part[data-side=left] span{padding-right:30px} .part span:before{width:24px} .part .more{display:none}
+.js .step{left:0;right:0;top:auto;bottom:92px;width:100%;padding:0 20px;transform:translateY(22px)} .js .step.on{transform:none} .step p{font-size:1rem;margin-top:8px} .score{margin-top:6px}
+#tabs{left:12px!important;right:12px;transform:none!important;bottom:16px!important;overflow-x:auto;justify-content:flex-start;scrollbar-width:none} #tabs button{padding:8px 13px;font-size:.88rem;flex:none}
+#start{right:50%!important;top:auto!important;bottom:7vh;translate:50% 0;white-space:nowrap} #shade{background:linear-gradient(#0000 42%,#000e 72%)} .say,.step,#tabs,#start{z-index:2}
+.two,.lists{grid-template-columns:minmax(0,1fr)} .row{grid-template-columns:1fr 52px;gap:3px 14px} .row span:first-child{grid-column:1/-1} main section{padding-top:90px} .top{gap:18px;font-size:.88rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important} .js .reveal .bar,.js .reveal .track i{transform:none}}
 </style>
 </head>
 <body>
-<header>
+<nav class="top" aria-label="Main"><a href="#results">Skip to results</a><a href="simple.html">Simple version</a><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router">GitHub</a></nav>
+<div id="progress"></div>
+
+<div id="film">
+<div id="pin">
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<div id="shade"></div>
+<div class="say" data-from="-1" data-to="0.1">
 <h1>The fewest SWAPs isn't always the safest route</h1>
-<p class="lead">On many quantum chips, only connected qubits can run a gate together. Compilers add SWAPs to bring qubits next to each other, and usually try to add as few as possible. This project asks whether that also gives the most reliable result.</p>
-<div class="links"><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router">See the code on GitHub</a></div>
-</header>
-<main>
-<div class="routes">
-<div class="route"><h3>Fewest SWAPs <span>uses 3 SWAPs</span></h3><div><svg class="wide" viewBox="0 0 648 88" role="img" aria-label="connection 73-85: 6 CNOTs; connection 83-84: 5 CNOTs; connection 84-85: 10 CNOTs"><line class="idle" x1="34" x2="150" y1="46" y2="46"/><text class="use" x="92.0" y="29">unused</text><text class="err" x="92.0" y="78">0.7% error</text><line class="idle" x1="150" x2="266" y1="46" y2="46"/><text class="use" x="208.0" y="29">unused</text><text class="err" x="208.0" y="78">0.8% error</text><line x1="266" x2="382" y1="46" y2="46" stroke="var(--blue)" stroke-width="9.0"/><text class="use" x="324.0" y="29">5 CNOTs</text><text class="err" x="324.0" y="78">0.5% error</text><line x1="382" x2="498" y1="46" y2="46" stroke="var(--blue)" stroke-width="16.0"/><text class="use" x="440.0" y="29">10 CNOTs</text><text class="err bad" x="440.0" y="78">10.5% error</text><line x1="498" x2="614" y1="46" y2="46" stroke="var(--blue)" stroke-width="10.4"/><text class="use" x="556.0" y="29">6 CNOTs</text><text class="err" x="556.0" y="78">1.3% error</text><circle cx="34" cy="46" r="15"/><text class="q" x="34" y="50">81</text><circle cx="150" cy="46" r="15"/><text class="q" x="150" y="50">82</text><circle cx="266" cy="46" r="15"/><text class="q" x="266" y="50">83</text><circle cx="382" cy="46" r="15"/><text class="q" x="382" y="50">84</text><circle cx="498" cy="46" r="15"/><text class="q" x="498" y="50">85</text><circle cx="614" cy="46" r="15"/><text class="q" x="614" y="50">73</text></svg><svg class="phone" viewBox="0 0 346 88" role="img" aria-label="connection 73-85: 6 CNOTs; connection 83-84: 5 CNOTs; connection 84-85: 10 CNOTs"><line class="idle" x1="18" x2="80" y1="46" y2="46"/><text class="use" x="49.0" y="29"></text><text class="err" x="49.0" y="78">0.7%</text><line class="idle" x1="80" x2="142" y1="46" y2="46"/><text class="use" x="111.0" y="29"></text><text class="err" x="111.0" y="78">0.8%</text><line x1="142" x2="204" y1="46" y2="46" stroke="var(--blue)" stroke-width="9.0"/><text class="use" x="173.0" y="29">5</text><text class="err" x="173.0" y="78">0.5%</text><line x1="204" x2="266" y1="46" y2="46" stroke="var(--blue)" stroke-width="16.0"/><text class="use" x="235.0" y="29">10</text><text class="err bad" x="235.0" y="78">10.5%</text><line x1="266" x2="328" y1="46" y2="46" stroke="var(--blue)" stroke-width="10.4"/><text class="use" x="297.0" y="29">6</text><text class="err" x="297.0" y="78">1.3%</text><circle cx="18" cy="46" r="15"/><text class="q" x="18" y="50">81</text><circle cx="80" cy="46" r="15"/><text class="q" x="80" y="50">82</text><circle cx="142" cy="46" r="15"/><text class="q" x="142" y="50">83</text><circle cx="204" cy="46" r="15"/><text class="q" x="204" y="50">84</text><circle cx="266" cy="46" r="15"/><text class="q" x="266" y="50">85</text><circle cx="328" cy="46" r="15"/><text class="q" x="328" y="50">73</text></svg></div><div class="score"><b>0.41</b>fidelity</div></div>
-<div class="route"><h3>Noise-aware <span>also uses 3 SWAPs</span></h3><div><svg class="wide" viewBox="0 0 648 88" role="img" aria-label="connection 81-82: 5 CNOTs; connection 82-83: 9 CNOTs; connection 83-84: 7 CNOTs"><line x1="34" x2="150" y1="46" y2="46" stroke="var(--orange)" stroke-width="9.0"/><text class="use" x="92.0" y="29">5 CNOTs</text><text class="err" x="92.0" y="78">0.7% error</text><line x1="150" x2="266" y1="46" y2="46" stroke="var(--orange)" stroke-width="14.6"/><text class="use" x="208.0" y="29">9 CNOTs</text><text class="err" x="208.0" y="78">0.8% error</text><line x1="266" x2="382" y1="46" y2="46" stroke="var(--orange)" stroke-width="11.8"/><text class="use" x="324.0" y="29">7 CNOTs</text><text class="err" x="324.0" y="78">0.5% error</text><line class="idle" x1="382" x2="498" y1="46" y2="46"/><text class="use" x="440.0" y="29">unused</text><text class="err bad" x="440.0" y="78">10.5% error</text><line class="idle" x1="498" x2="614" y1="46" y2="46"/><text class="use" x="556.0" y="29">unused</text><text class="err" x="556.0" y="78">1.3% error</text><circle cx="34" cy="46" r="15"/><text class="q" x="34" y="50">81</text><circle cx="150" cy="46" r="15"/><text class="q" x="150" y="50">82</text><circle cx="266" cy="46" r="15"/><text class="q" x="266" y="50">83</text><circle cx="382" cy="46" r="15"/><text class="q" x="382" y="50">84</text><circle cx="498" cy="46" r="15"/><text class="q" x="498" y="50">85</text><circle cx="614" cy="46" r="15"/><text class="q" x="614" y="50">73</text></svg><svg class="phone" viewBox="0 0 346 88" role="img" aria-label="connection 81-82: 5 CNOTs; connection 82-83: 9 CNOTs; connection 83-84: 7 CNOTs"><line x1="18" x2="80" y1="46" y2="46" stroke="var(--orange)" stroke-width="9.0"/><text class="use" x="49.0" y="29">5</text><text class="err" x="49.0" y="78">0.7%</text><line x1="80" x2="142" y1="46" y2="46" stroke="var(--orange)" stroke-width="14.6"/><text class="use" x="111.0" y="29">9</text><text class="err" x="111.0" y="78">0.8%</text><line x1="142" x2="204" y1="46" y2="46" stroke="var(--orange)" stroke-width="11.8"/><text class="use" x="173.0" y="29">7</text><text class="err" x="173.0" y="78">0.5%</text><line class="idle" x1="204" x2="266" y1="46" y2="46"/><text class="use" x="235.0" y="29"></text><text class="err bad" x="235.0" y="78">10.5%</text><line class="idle" x1="266" x2="328" y1="46" y2="46"/><text class="use" x="297.0" y="29"></text><text class="err" x="297.0" y="78">1.3%</text><circle cx="18" cy="46" r="15"/><text class="q" x="18" y="50">81</text><circle cx="80" cy="46" r="15"/><text class="q" x="80" y="50">82</text><circle cx="142" cy="46" r="15"/><text class="q" x="142" y="50">83</text><circle cx="204" cy="46" r="15"/><text class="q" x="204" y="50">84</text><circle cx="266" cy="46" r="15"/><text class="q" x="266" y="50">85</text><circle cx="328" cy="46" r="15"/><text class="q" x="328" y="50">73</text></svg></div><div class="score"><b>0.89</b>fidelity</div></div>
-<p class="small soft">The same program on the same six qubits of IBM's Brisbane chip, using IBM's measured error rates. Thicker lines carry more CNOT gates, and each SWAP counts as three. <span class="keys">The number above a line is its CNOTs, and the number below is its error rate. </span>One route sends 10 CNOTs over a bad connection. The other avoids it. This case has the largest gain in the study, so it is not typical. Fidelity is simulated, and 1 is perfect.</p>
+<p class="soft">Inside a quantum computer, some connections fail far more often than others. This project asks what that means for the programs we run on it.</p>
+<div class="hint"><i></i>Scroll to go inside</div>
+</div>
+<div class="say" data-from="0.2" data-to="0.36">
+<h2>Each gold plate is colder than the one above</h2>
+<p class="soft">The chip hangs at the very bottom, at about 0.015 kelvin. Deep space is 2.7.</p>
+</div>
+<div class="say film-only" data-from="0.45" data-to="0.56">
+<h2>Every signal comes down through these cables</h2>
+<p class="soft">Keep scrolling to take the machine apart.</p>
 </div>
 
-<section>
-<h2>Counting SWAPs is not enough</h2>
-<p>Many routes tie for the fewest SWAPs, and they are not equally good. The noise-aware router picks the route whose gates are most likely to all succeed. On made-up chips, among 256 cases where both answers were proven optimal, it gave the better result in 203. In 91% of them it used the same number of SWAPs.</p>
-</section>
+<div class="part" data-stage="0" data-r="2.55" data-side="right"><span><b>Top plate</b><i class="more">room temperature</i></span></div>
+<div class="part" data-stage="1" data-r="2.3" data-side="left"><span><b>First cold plate</b><i class="more">about 50 kelvin</i></span></div>
+<div class="part" data-stage="2" data-r="2.05" data-side="right"><span><b>Second cold plate</b><i class="more">about 4 kelvin</i></span></div>
+<div class="part" data-stage="3" data-r="1.78" data-side="left"><span><b>Still</b><i class="more">below 1 kelvin</i></span></div>
+<div class="part" data-stage="4" data-r="1.56" data-side="right"><span><b>Cold plate</b><i class="more">about 0.1 kelvin</i></span></div>
+<div class="part" data-stage="5" data-r="1.38" data-side="left"><span><b>Mixing chamber plate</b><i class="more">about 0.015 kelvin</i></span></div>
+<div class="part" data-stage="6" data-r="0.9" data-side="right"><span><b>The chip</b><i class="more">where the work happens</i></span></div>
 
-<section>
-<h2>Then real error rates changed the picture</h2>
-<p>The made-up chips spread errors evenly. On real IBM chips most connections are similar and a few are terrible. There, 211 of 270 cases changed by less than 0.01. The gain came mostly from the 28 cases that included a connection above 5% error: +0.126 on average, against +0.007 for the rest. That 5% line was chosen after seeing the results.</p>
+<button id="start" type="button" tabindex="-1">Start the signal</button>
+
+<div class="step"><h2>IBM Brisbane, 127 qubits</h2><p class="soft">This is the chip's real layout, with 144 connections. Two qubits can only run a CNOT gate if a line joins them. Otherwise, SWAPs have to move them together, and each SWAP costs three CNOTs.</p></div>
+<div class="step"><h2><span class="red">19 connections</span> are bad</h2><p class="soft">In IBM's own data, the red ones fail more than 2.7% of the time. That is over three times what was typical for this chip a year earlier.</p></div>
+<div class="step"><h2 class="blue">Fewest SWAPs</h2><b class="score">0.41<small>fidelity, 1 is perfect</small></b><p class="soft">It uses 3 SWAPs, the minimum. But it sends 10 CNOTs over a connection that fails 10.5% of the time.</p></div>
+<div class="step"><h2 class="gold">Noise-aware</h2><b class="score">0.89<small>fidelity</small></b><p class="soft">Also 3 SWAPs, on good connections only. This is the largest gain in the study, not a typical one. Both results are simulated with IBM's error rates.</p></div>
+<div class="step"><h2>Find the bad ones in four batches</h2><p class="soft">Connections that don't touch can be tested at the same time. In simulation, four batches cover the whole chip, and a fifth checks the measurements.</p></div>
+<div id="tabs" role="group" aria-label="Show on the chip"><button type="button">Chip</button><button type="button">Bad connections</button><button type="button">Fewest SWAPs</button><button type="button">Noise-aware</button><button type="button">Check-up</button></div>
+</div>
+<div id="acts"><div class="act" id="act-machine"></div><div class="act" id="act-signal"></div><div class="act" id="act-chip"></div></div>
+</div>
+
+<main id="results">
+<section class="reveal">
+<h2>Real chips changed the answer</h2>
+<p class="soft">On made-up chips, among 256 cases where both answers were proven optimal, the noise-aware router won 203. On real IBM error rates, 211 of 270 cases barely moved. Most of the gain came from the 28 cases with a connection above 5% error: +0.126 on average, against +0.007 for the rest. That 5% line was chosen after seeing the results.</p>
 <div class="two">
-<div><h3>Made-up error rates</h3><p class="small soft">270 cases, 115 changed by less than 0.01</p><svg viewBox="0 0 486 224"><line class="grid" x1="34" x2="482" y1="198.0" y2="198.0"/><text class="tick" x="28" y="202.0" text-anchor="end">0</text><line class="grid" x1="34" x2="482" y1="160.0" y2="160.0"/><text class="tick" x="28" y="164.0" text-anchor="end">50</text><line class="grid" x1="34" x2="482" y1="122.0" y2="122.0"/><text class="tick" x="28" y="126.0" text-anchor="end">100</text><line class="grid" x1="34" x2="482" y1="84.0" y2="84.0"/><text class="tick" x="28" y="88.0" text-anchor="end">150</text><line class="grid" x1="34" x2="482" y1="46.0" y2="46.0"/><text class="tick" x="28" y="50.0" text-anchor="end">200</text><line class="grid" x1="34" x2="482" y1="8.0" y2="8.0"/><text class="tick" x="28" y="12.0" text-anchor="end">250</text><rect class="bar" x="83" y="110.6" width="14" height="87.4" rx="2"/><rect class="hit" tabindex="0" x="82" y="8" width="16" height="190" data-tip="115 cases: change less than 0.01 either way"/><text class="tick" x="90.0" y="216" text-anchor="middle">0</text><rect class="bar" x="99" y="136.4" width="14" height="61.6" rx="2"/><rect class="hit" tabindex="0" x="98" y="8" width="16" height="190" data-tip="81 cases: change about +0.02"/><rect class="bar" x="115" y="176.7" width="14" height="21.3" rx="2"/><rect class="hit" tabindex="0" x="114" y="8" width="16" height="190" data-tip="28 cases: change about +0.04"/><rect class="bar" x="131" y="191.9" width="14" height="6.1" rx="2"/><rect class="hit" tabindex="0" x="130" y="8" width="16" height="190" data-tip="8 cases: change about +0.06"/><rect class="bar" x="147" y="191.9" width="14" height="6.1" rx="2"/><rect class="hit" tabindex="0" x="146" y="8" width="16" height="190" data-tip="8 cases: change about +0.08"/><rect class="bar" x="163" y="191.9" width="14" height="6.1" rx="2"/><rect class="hit" tabindex="0" x="162" y="8" width="16" height="190" data-tip="8 cases: change about +0.10"/><text class="tick" x="170.0" y="216" text-anchor="middle">+0.1</text><rect class="bar" x="179" y="193.4" width="14" height="4.6" rx="2"/><rect class="hit" tabindex="0" x="178" y="8" width="16" height="190" data-tip="6 cases: change about +0.12"/><rect class="bar" x="195" y="195.0" width="14" height="3.0" rx="2"/><rect class="hit" tabindex="0" x="194" y="8" width="16" height="190" data-tip="4 cases: change about +0.14"/><rect class="bar" x="211" y="194.2" width="14" height="3.8" rx="2"/><rect class="hit" tabindex="0" x="210" y="8" width="16" height="190" data-tip="5 cases: change about +0.16"/><rect class="bar" x="227" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="226" y="8" width="16" height="190" data-tip="1 case: change about +0.18"/><rect class="bar" x="243" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="242" y="8" width="16" height="190" data-tip="2 cases: change about +0.20"/><text class="tick" x="250.0" y="216" text-anchor="middle">+0.2</text><rect class="bar" x="259" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="258" y="8" width="16" height="190" data-tip="2 cases: change about +0.22"/><rect class="bar" x="275" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="274" y="8" width="16" height="190" data-tip="2 cases: change about +0.24"/><text class="tick" x="330.0" y="216" text-anchor="middle">+0.3</text><text class="tick" x="410.0" y="216" text-anchor="middle">+0.4</text></svg></div>
-<div><h3>Real IBM error rates</h3><p class="small soft">270 cases, 211 changed by less than 0.01</p><svg viewBox="0 0 486 224"><line class="grid" x1="34" x2="482" y1="198.0" y2="198.0"/><text class="tick" x="28" y="202.0" text-anchor="end">0</text><line class="grid" x1="34" x2="482" y1="160.0" y2="160.0"/><text class="tick" x="28" y="164.0" text-anchor="end">50</text><line class="grid" x1="34" x2="482" y1="122.0" y2="122.0"/><text class="tick" x="28" y="126.0" text-anchor="end">100</text><line class="grid" x1="34" x2="482" y1="84.0" y2="84.0"/><text class="tick" x="28" y="88.0" text-anchor="end">150</text><line class="grid" x1="34" x2="482" y1="46.0" y2="46.0"/><text class="tick" x="28" y="50.0" text-anchor="end">200</text><line class="grid" x1="34" x2="482" y1="8.0" y2="8.0"/><text class="tick" x="28" y="12.0" text-anchor="end">250</text><rect class="bar" x="67" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="66" y="8" width="16" height="190" data-tip="1 case: change about -0.02"/><rect class="bar" x="83" y="37.6" width="14" height="160.4" rx="2"/><rect class="hit" tabindex="0" x="82" y="8" width="16" height="190" data-tip="211 cases: change less than 0.01 either way"/><text class="tick" x="90.0" y="216" text-anchor="middle">0</text><rect class="bar" x="99" y="176.7" width="14" height="21.3" rx="2"/><rect class="hit" tabindex="0" x="98" y="8" width="16" height="190" data-tip="28 cases: change about +0.02"/><rect class="bar" x="115" y="191.2" width="14" height="6.8" rx="2"/><rect class="hit" tabindex="0" x="114" y="8" width="16" height="190" data-tip="9 cases: change about +0.04"/><rect class="bar" x="131" y="195.0" width="14" height="3.0" rx="2"/><rect class="hit" tabindex="0" x="130" y="8" width="16" height="190" data-tip="4 cases: change about +0.06"/><rect class="bar" x="147" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="146" y="8" width="16" height="190" data-tip="1 case: change about +0.08"/><rect class="bar" x="163" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="162" y="8" width="16" height="190" data-tip="2 cases: change about +0.10"/><text class="tick" x="170.0" y="216" text-anchor="middle">+0.1</text><rect class="bar" x="179" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="178" y="8" width="16" height="190" data-tip="2 cases: change about +0.12"/><rect class="bar" x="211" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="210" y="8" width="16" height="190" data-tip="2 cases: change about +0.16"/><rect class="bar" x="227" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="226" y="8" width="16" height="190" data-tip="1 case: change about +0.18"/><rect class="bar" x="243" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="242" y="8" width="16" height="190" data-tip="2 cases: change about +0.20"/><text class="tick" x="250.0" y="216" text-anchor="middle">+0.2</text><rect class="bar" x="275" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="274" y="8" width="16" height="190" data-tip="1 case: change about +0.24"/><rect class="bar" x="291" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="290" y="8" width="16" height="190" data-tip="1 case: change about +0.26"/><rect class="bar" x="323" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="322" y="8" width="16" height="190" data-tip="1 case: change about +0.30"/><text class="tick" x="330.0" y="216" text-anchor="middle">+0.3</text><rect class="bar" x="355" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="354" y="8" width="16" height="190" data-tip="1 case: change about +0.34"/><rect class="bar" x="387" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="386" y="8" width="16" height="190" data-tip="1 case: change about +0.38"/><rect class="bar" x="403" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="402" y="8" width="16" height="190" data-tip="1 case: change about +0.40"/><text class="tick" x="410.0" y="216" text-anchor="middle">+0.4</text><rect class="bar" x="467" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="466" y="8" width="16" height="190" data-tip="1 case: change about +0.48"/></svg></div>
+<div class="cool"><h3>Made-up error rates</h3><p class="small soft" style="margin:2px 0 14px">270 cases, 115 changed by less than 0.01</p><svg viewBox="0 0 486 224"><line class="grid" x1="34" x2="482" y1="198.0" y2="198.0"/><text class="tick" x="28" y="202.0" text-anchor="end">0</text><line class="grid" x1="34" x2="482" y1="160.0" y2="160.0"/><text class="tick" x="28" y="164.0" text-anchor="end">50</text><line class="grid" x1="34" x2="482" y1="122.0" y2="122.0"/><text class="tick" x="28" y="126.0" text-anchor="end">100</text><line class="grid" x1="34" x2="482" y1="84.0" y2="84.0"/><text class="tick" x="28" y="88.0" text-anchor="end">150</text><line class="grid" x1="34" x2="482" y1="46.0" y2="46.0"/><text class="tick" x="28" y="50.0" text-anchor="end">200</text><line class="grid" x1="34" x2="482" y1="8.0" y2="8.0"/><text class="tick" x="28" y="12.0" text-anchor="end">250</text><rect class="bar" x="83" y="110.6" width="14" height="87.4" rx="2"/><rect class="hit" tabindex="0" x="82" y="8" width="16" height="190" data-tip="115 cases: change less than 0.01 either way"/><text class="tick" x="90.0" y="216" text-anchor="middle">0</text><rect class="bar" x="99" y="136.4" width="14" height="61.6" rx="2"/><rect class="hit" tabindex="0" x="98" y="8" width="16" height="190" data-tip="81 cases: change about +0.02"/><rect class="bar" x="115" y="176.7" width="14" height="21.3" rx="2"/><rect class="hit" tabindex="0" x="114" y="8" width="16" height="190" data-tip="28 cases: change about +0.04"/><rect class="bar" x="131" y="191.9" width="14" height="6.1" rx="2"/><rect class="hit" tabindex="0" x="130" y="8" width="16" height="190" data-tip="8 cases: change about +0.06"/><rect class="bar" x="147" y="191.9" width="14" height="6.1" rx="2"/><rect class="hit" tabindex="0" x="146" y="8" width="16" height="190" data-tip="8 cases: change about +0.08"/><rect class="bar" x="163" y="191.9" width="14" height="6.1" rx="2"/><rect class="hit" tabindex="0" x="162" y="8" width="16" height="190" data-tip="8 cases: change about +0.10"/><text class="tick" x="170.0" y="216" text-anchor="middle">+0.1</text><rect class="bar" x="179" y="193.4" width="14" height="4.6" rx="2"/><rect class="hit" tabindex="0" x="178" y="8" width="16" height="190" data-tip="6 cases: change about +0.12"/><rect class="bar" x="195" y="195.0" width="14" height="3.0" rx="2"/><rect class="hit" tabindex="0" x="194" y="8" width="16" height="190" data-tip="4 cases: change about +0.14"/><rect class="bar" x="211" y="194.2" width="14" height="3.8" rx="2"/><rect class="hit" tabindex="0" x="210" y="8" width="16" height="190" data-tip="5 cases: change about +0.16"/><rect class="bar" x="227" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="226" y="8" width="16" height="190" data-tip="1 case: change about +0.18"/><rect class="bar" x="243" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="242" y="8" width="16" height="190" data-tip="2 cases: change about +0.20"/><text class="tick" x="250.0" y="216" text-anchor="middle">+0.2</text><rect class="bar" x="259" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="258" y="8" width="16" height="190" data-tip="2 cases: change about +0.22"/><rect class="bar" x="275" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="274" y="8" width="16" height="190" data-tip="2 cases: change about +0.24"/><text class="tick" x="330.0" y="216" text-anchor="middle">+0.3</text><text class="tick" x="410.0" y="216" text-anchor="middle">+0.4</text></svg></div>
+<div><h3>Real IBM error rates</h3><p class="small soft" style="margin:2px 0 14px">270 cases, 211 changed by less than 0.01</p><svg viewBox="0 0 486 224"><line class="grid" x1="34" x2="482" y1="198.0" y2="198.0"/><text class="tick" x="28" y="202.0" text-anchor="end">0</text><line class="grid" x1="34" x2="482" y1="160.0" y2="160.0"/><text class="tick" x="28" y="164.0" text-anchor="end">50</text><line class="grid" x1="34" x2="482" y1="122.0" y2="122.0"/><text class="tick" x="28" y="126.0" text-anchor="end">100</text><line class="grid" x1="34" x2="482" y1="84.0" y2="84.0"/><text class="tick" x="28" y="88.0" text-anchor="end">150</text><line class="grid" x1="34" x2="482" y1="46.0" y2="46.0"/><text class="tick" x="28" y="50.0" text-anchor="end">200</text><line class="grid" x1="34" x2="482" y1="8.0" y2="8.0"/><text class="tick" x="28" y="12.0" text-anchor="end">250</text><rect class="bar" x="67" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="66" y="8" width="16" height="190" data-tip="1 case: change about -0.02"/><rect class="bar" x="83" y="37.6" width="14" height="160.4" rx="2"/><rect class="hit" tabindex="0" x="82" y="8" width="16" height="190" data-tip="211 cases: change less than 0.01 either way"/><text class="tick" x="90.0" y="216" text-anchor="middle">0</text><rect class="bar" x="99" y="176.7" width="14" height="21.3" rx="2"/><rect class="hit" tabindex="0" x="98" y="8" width="16" height="190" data-tip="28 cases: change about +0.02"/><rect class="bar" x="115" y="191.2" width="14" height="6.8" rx="2"/><rect class="hit" tabindex="0" x="114" y="8" width="16" height="190" data-tip="9 cases: change about +0.04"/><rect class="bar" x="131" y="195.0" width="14" height="3.0" rx="2"/><rect class="hit" tabindex="0" x="130" y="8" width="16" height="190" data-tip="4 cases: change about +0.06"/><rect class="bar" x="147" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="146" y="8" width="16" height="190" data-tip="1 case: change about +0.08"/><rect class="bar" x="163" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="162" y="8" width="16" height="190" data-tip="2 cases: change about +0.10"/><text class="tick" x="170.0" y="216" text-anchor="middle">+0.1</text><rect class="bar" x="179" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="178" y="8" width="16" height="190" data-tip="2 cases: change about +0.12"/><rect class="bar" x="211" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="210" y="8" width="16" height="190" data-tip="2 cases: change about +0.16"/><rect class="bar" x="227" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="226" y="8" width="16" height="190" data-tip="1 case: change about +0.18"/><rect class="bar" x="243" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="242" y="8" width="16" height="190" data-tip="2 cases: change about +0.20"/><text class="tick" x="250.0" y="216" text-anchor="middle">+0.2</text><rect class="bar" x="275" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="274" y="8" width="16" height="190" data-tip="1 case: change about +0.24"/><rect class="bar" x="291" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="290" y="8" width="16" height="190" data-tip="1 case: change about +0.26"/><rect class="bar" x="323" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="322" y="8" width="16" height="190" data-tip="1 case: change about +0.30"/><text class="tick" x="330.0" y="216" text-anchor="middle">+0.3</text><rect class="bar" x="355" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="354" y="8" width="16" height="190" data-tip="1 case: change about +0.34"/><rect class="bar" x="387" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="386" y="8" width="16" height="190" data-tip="1 case: change about +0.38"/><rect class="bar" x="403" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="402" y="8" width="16" height="190" data-tip="1 case: change about +0.40"/><text class="tick" x="410.0" y="216" text-anchor="middle">+0.4</text><rect class="bar" x="467" y="196.5" width="14" height="1.5" rx="2"/><rect class="hit" tabindex="0" x="466" y="8" width="16" height="190" data-tip="1 case: change about +0.48"/></svg></div>
 </div>
 <p class="small soft">Across: change in fidelity when switching from fewest SWAPs to noise-aware. Up: number of cases.</p>
 </section>
 
-<section>
-<h2>So how do you find the bad connections?</h2>
-<p>Error rates change over time, so old data can mislead. A prototype check-up tests every connection on a 127 or 156-qubit chip in four parallel batches, plus one batch that checks the measurements. In simulation, 160 test runs gave the router most of the benefit of knowing the exact error rates.</p>
-<h3>Mean fidelity, by what the router knows</h3>
-<div style="margin-top:10px"><div class="row"><span>Nothing, just the fewest SWAPs</span><span class="track"><i style="width:38.9%;background:var(--blue)"></i></span><b>0.39</b></div><div class="row"><span>Old error data</span><span class="track"><i style="width:42.5%;background:var(--quiet)"></i></span><b>0.42</b></div><div class="row"><span>A check-up of 160 test runs</span><span class="track"><i style="width:52.9%;background:var(--orange)"></i></span><b>0.53</b></div><div class="row"><span>The exact error rates</span><span class="track"><i style="width:54.7%;background:var(--quiet)"></i></span><b>0.55</b></div></div>
-<p class="small soft" style="margin-top:12px">54 cases using IBM data from nine chips, each case chosen to include a bad connection.</p>
+<section class="reveal">
+<h2>A short check-up goes a long way</h2>
+<p class="soft">Error rates drift, so old data can mislead. In simulation, 160 test runs gave the router most of the benefit of knowing the exact error rates.</p>
+<div class="rows"><h3>Mean fidelity, by what the router knows</h3><div class="row"><span>Nothing, just the fewest SWAPs</span><span class="track"><i style="width:38.9%;background:var(--blue)"></i></span><b>0.39</b></div><div class="row"><span>Old error data</span><span class="track"><i style="width:42.5%;background:#5d6a7c"></i></span><b>0.42</b></div><div class="row"><span>A check-up of 160 test runs</span><span class="track"><i style="width:52.9%;background:var(--gold)"></i></span><b>0.53</b></div><div class="row"><span>The exact error rates</span><span class="track"><i style="width:54.7%;background:#5d6a7c"></i></span><b>0.55</b></div></div>
+<p class="small soft">54 cases using IBM data from nine chips, each chosen to include a bad connection.</p>
 </section>
 
-<section>
-<h2>How the results were checked</h2>
-<ul>
-<li>Every routed circuit is compared with the original as a full matrix, so a router cannot quietly change the program.</li>
+<section class="lists">
+<div><h2>How it was checked</h2><ul>
+<li>Every routed circuit is compared with the original as a full matrix.</li>
 <li>The solver's best answers match a separate brute-force search on all 24 test cases.</li>
-<li>Four routers run on identical cases, including Qiskit's SABRE. SABRE is hundreds of times faster, and it beat the noise-aware router on one group of larger circuits.</li>
-<li>The numbers on this page are generated from the saved results.</li>
-</ul>
+<li>Four routers run on identical cases, including Qiskit's SABRE. SABRE is hundreds of times faster, and it beat the noise-aware router on one group of larger circuits.</li></ul></div>
+<div><h2>What it does not show</h2><ul>
+<li>Nothing has run on a real quantum computer yet. The code is ready and has been rehearsed offline.</li>
+<li>Programs have 4 to 7 qubits, and only their CNOT gates have errors.</li>
+<li>Noise-aware routing is a known research area. This is a study of it, not a new method.</li></ul></div>
 </section>
 
 <section>
-<h2>What this does not show</h2>
-<ul>
-<li>Nothing has run on a real quantum computer yet. The code for that is ready and has been rehearsed offline.</li>
-<li>Programs have 4 to 7 qubits, and only their CNOT gates have errors. Waiting errors and crosstalk are left out.</li>
-<li>Noise-aware routing is a known research area. This is a study of it, not a new method.</li>
-</ul>
+<h2>Look closer</h2>
+<div class="links"><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router">Code and full results</a><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router/blob/main/EXPLAIN.md">Explained in simple words</a><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router/blob/main/checkup/README.md">The chip check-up</a></div>
+<p class="small soft" style="margin-top:34px">By pardhu. Built with Python, Qiskit, OR-Tools CP-SAT and three.js. The machine is an illustration, not a model of one real refrigerator. The chip layout and results are real project data.</p>
 </section>
 </main>
-<footer>
-<div class="links"><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router">Code and full results</a><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router/blob/main/EXPLAIN.md">Explained in simple words</a><a href="https://github.com/pardhucode9-cmyk/noise-aware-qubit-router/blob/main/checkup/README.md">The chip check-up</a></div>
-<p class="small soft">By pardhu, December 2026. Built with Python, Qiskit and OR-Tools CP-SAT.</p>
-</footer>
+<canvas id="sparks" aria-hidden="true"></canvas>
 <div id="tip" role="status"></div>
-<script>
-const tip=document.getElementById('tip');
-document.querySelectorAll('.hit').forEach(el=>{
-  const show=()=>{const r=el.getBoundingClientRect();tip.textContent=el.dataset.tip;tip.style.opacity=1;
-    tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,r.left+r.width/2-tip.offsetWidth/2))+'px';tip.style.top=Math.max(8,r.top-38)+'px'};
-  const hide=()=>tip.style.opacity=0;
-  el.addEventListener('pointerenter',show);el.addEventListener('focus',show);el.addEventListener('pointerleave',hide);el.addEventListener('blur',hide);
-});
-addEventListener('scroll',()=>tip.style.opacity=0,{passive:true});
-</script>
+<script type="application/json" id="data">{"pos":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[0,1],[4,1],[8,1],[12,1],[0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],[7,2],[8,2],[9,2],[10,2],[11,2],[12,2],[13,2],[14,2],[2,3],[6,3],[10,3],[14,3],[0,4],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],[10,4],[11,4],[12,4],[13,4],[14,4],[0,5],[4,5],[8,5],[12,5],[0,6],[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[7,6],[8,6],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[2,7],[6,7],[10,7],[14,7],[0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[6,8],[7,8],[8,8],[9,8],[10,8],[11,8],[12,8],[13,8],[14,8],[0,9],[4,9],[8,9],[12,9],[0,10],[1,10],[2,10],[3,10],[4,10],[5,10],[6,10],[7,10],[8,10],[9,10],[10,10],[11,10],[12,10],[13,10],[14,10],[2,11],[6,11],[10,11],[14,11],[1,12],[2,12],[3,12],[4,12],[5,12],[6,12],[7,12],[8,12],[9,12],[10,12],[11,12],[12,12],[13,12],[14,12]],"links":[[0,1],[0,14],[1,2],[2,3],[3,4],[4,5],[4,15],[5,6],[6,7],[7,8],[8,9],[8,16],[9,10],[10,11],[11,12],[12,13],[12,17],[14,18],[15,22],[16,26],[17,30],[18,19],[19,20],[20,21],[20,33],[21,22],[22,23],[23,24],[24,25],[24,34],[25,26],[26,27],[27,28],[28,29],[28,35],[29,30],[30,31],[31,32],[32,36],[33,39],[34,43],[35,47],[36,51],[37,38],[37,52],[38,39],[39,40],[40,41],[41,42],[41,53],[42,43],[43,44],[44,45],[45,46],[45,54],[46,47],[47,48],[48,49],[49,50],[49,55],[50,51],[52,56],[53,60],[54,64],[55,68],[56,57],[57,58],[58,59],[58,71],[59,60],[60,61],[61,62],[62,63],[62,72],[63,64],[64,65],[65,66],[66,67],[66,73],[67,68],[68,69],[69,70],[70,74],[71,77],[72,81],[73,85],[74,89],[75,76],[75,90],[76,77],[77,78],[78,79],[79,80],[79,91],[80,81],[81,82],[82,83],[83,84],[83,92],[84,85],[85,86],[86,87],[87,88],[87,93],[88,89],[90,94],[91,98],[92,102],[93,106],[94,95],[95,96],[96,97],[96,109],[97,98],[98,99],[99,100],[100,101],[100,110],[101,102],[102,103],[103,104],[104,105],[104,111],[105,106],[106,107],[107,108],[108,112],[109,114],[110,118],[111,122],[112,126],[113,114],[114,115],[115,116],[116,117],[117,118],[118,119],[119,120],[120,121],[121,122],[122,123],[123,124],[124,125],[125,126]],"bad":[4,22,23,24,28,29,48,54,65,66,70,83,93,99,101,102,103,110,115],"batches":[[1,3,7,11,13,18,20,22,28,32,42,45,49,51,55,59,61,63,67,71,77,81,88,90,94,98,100,104,106,108,110,116,120,132,135,140,143],[4,9,16,17,24,26,30,33,37,40,43,47,54,56,60,64,65,69,72,76,83,86,93,95,99,103,105,107,111,115,121,125,131,136,139,142],[2,5,10,14,21,25,29,31,35,38,39,41,48,52,58,68,70,74,78,80,84,87,91,97,101,112,114,118,122,124,128,130,133,138,141],[0,6,8,12,15,19,23,27,34,36,44,46,50,53,57,62,66,73,75,79,82,85,89,92,96,102,109,113,117,119,123,126,127,129,134,137]],"example":{"qubits":[73,81,82,83,84,85],"errors":[[0,5,0.012545410875679577],[1,2,0.007158684897059092],[2,3,0.007975320479825937],[3,4,0.005377532888530059],[4,5,0.10517451840974738]],"routes":{"greedy":{"swaps":11,"fidelity":0.44037102996379357,"cnots":[[0,5,6],[1,2,7],[2,3,14],[3,4,9],[4,5,9]]},"sabre":{"swaps":3,"fidelity":0.443947172428344,"cnots":[[0,5,5],[3,4,7],[4,5,9]]},"cpsat-swaps":{"swaps":3,"fidelity":0.4140868210697114,"cnots":[[0,5,6],[3,4,5],[4,5,10]]},"cpsat-noise":{"swaps":3,"fidelity":0.8907618828748183,"cnots":[[1,2,5],[2,3,9],[3,4,7]]}}}}</script>
+<script src="scene.js?v=98cb2c6e9b" defer onerror="document.documentElement.classList.add('no3d')"></script>
 </body>
 </html>
